@@ -12,3 +12,38 @@ Originally this header was intended to work around OS bugs: make sure that probl
 * Every header that uses one of the debug macros defined by either libcwd or cwds must of course include a header. This header must always be called `debug.h` and must be included regardless of whether we're in debug mode or not. If not in debug mode, it defines the debug macros to be empty, or empty statements, or in some cases replaces them with code independent of libcwd (for example [`DoutFatal`](https://carlowood.github.io/libcwd/reference-manual/group__group__fatal__output.html) is replaced such that it writes to `std::cerr` and then `exit()s`, as opposed to the specified 'fatal' debug channel and then core dump). Also this header, [debug.h](https://github.com/CarloWood/WayArc/blob/master/debug.h), is provided in the root of the project and in turn builds on including `"cwds/debug.h"` that does most of the work for us.
 
 * All `cwds` code is put in its own namespace. By default this is `debug`, but can, and is, overridden in the case of WayArc by having `set(NamespaceDebug debug_cwds)` in the [CMakeLists.txt](https://github.com/CarloWood/WayArc/blob/master/CMakeLists.txt) in the root of the project. Nevertheless (despite that it is fixed at `debug_cwds`) one is supposed to use the macro `NAMESPACE_DEBUG` instead of `debug_cwds`. This macro is defined in [config.h](https://github.com/CarloWood/cwds/blob/master/config.h.in), or rather in the config.h that will be generated in the `build` directory and it included from [cwds/debug.h](https://github.com/CarloWood/cwds/blob/master/debug.h#L88).
+
+* The debugging code, `libcwd`, `cwds` and debug code specific to WayArc needs to be initialized. This is done by calling `Debug(debug::init());` at the very top of `main`. `Debug` is a libcwd macro that evaluates to nothing unless debug code is compiled in (for example by choosing `-DCMAKE_BUILD_TYPE=Debug` during configuration with `cmake`). The namespace `debug` here is specific to WayArc, and thus so it the `init()` function, which is defined in the file [logging.cxx](https://github.com/CarloWood/WayArc/blob/master/src/logging.cxx). This function takes care of initialization of cwds by calling `Debug(NAMESPACE_DEBUG::init());` as well as initializing the debug code of [wlroots](https://github.com/CarloWood/wlroots) by calling `wlr_log_init(WLR_DEBUG, &log_libcwd);`. By passing `&log_libcwd` all debug output written by wlroots is written to the libcwd debug channel `dc::wlroots`.
+
+* In order to declare a new debug channel `wayarc`, one must add the following to some header:
+    ```
+    #include "debug.h"
+
+    #if defined(CWDEBUG) && !defined(DOXYGEN)
+    NAMESPACE_DEBUG_CHANNELS_START
+    extern channel_ct wayarc;
+    NAMESPACE_DEBUG_CHANNELS_END
+    #endif
+    ```
+    as well as define it in some `.cxx` file as follows
+    ```
+    #ifdef CWDEBUG
+    NAMESPACE_DEBUG_CHANNELS_START
+    channel_ct wayarc("WAYARC");
+    NAMESPACE_DEBUG_CHANNELS_END
+    #endif
+    ```
+
+* Debug output is written using `Dout` as usual. For example,
+    ```
+    Dout(dc::notice, "foo = " << foo);
+    ```
+    where the first argument is the debug channel (that can be turned on or off) and everything after it is passed to an `ostream`.
+The above is equivalent with `std::cout << "NOTICE: " << "foo = " << foo << '\n'`: the whole thing is just appended to some `<<` that writes to an ostream. For debug output to work correctly, it must be possible to write every single object to an ostream, where it is serialized in a way to give the developer the maximum amount of information about the state of the object, all on a single line (you should not output any newlines).
+
+    If debug output is added to a function to show that it is being entered, one should use `DoutEntering` and simply print the name of the function, all arguments and the current `this` pointer, if any, between square brackets. For example,
+    ```
+    vk::Result wait_for_fences(vk::ArrayProxy<vk::Fence const> const& fences, vk::Bool32 wait_all, uint64_t timeout) const
+    {
+      DoutEntering(dc::vkframe, "LogicalDevice::wait_for_fences(" << fences << ", " << wait_all << ", " << timeout << ") [" << this << "]");
+    ```
