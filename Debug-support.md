@@ -1,0 +1,14 @@
+# Debug support
+
+WayArc uses [cwds](https://github.com/CarloWood/cwds), a git submodule providing standard support code for applications that use [libcwd](https://github.com/CarloWood/libcwd).
+
+WayArc uses many so-called `aicxx` git submodules, of which there are a great number: e.g. [utils](https://github.com/CarloWood/ai-utils), [threadsafe](https://github.com/CarloWood/threadsafe), [events](https://github.com/CarloWood/events), [evio](https://github.com/CarloWood/evio), [threadpool](https://github.com/CarloWood/threadpool), [ai-statefultask](https://github.com/CarloWood/ai-statefultask) and many more, each of which use [cwds](https://github.com/CarloWood/cwds) for debug output. Therefore, so will WayArc as a whole.
+
+This debugging library comes with a few peculiarities;
+
+* Every source file must begin with `#include "sys.h"` at the very top. The project must provided [this header](https://github.com/CarloWood/WayArc/blob/master/sys.h) in the root of the project and must, in turn, `#include "cwds/sys.h"`.
+Originally this header was intended to work around OS bugs: make sure that problems with certain system headers could be worked around; but in general it is just a nice thing to have: the guarantee that *every* source file begins with including the same header. Perhaps we'll use it to include pre-compiled headers one day, for example.
+
+* Every header that uses one of the debug macros defined by either libcwd or cwds must of course include a header. This header must always be called `debug.h` and must be included regardless of whether we're in debug mode or not. If not in debug mode, it defines the debug macros to be empty, or empty statements, or in some cases replaces them with code independent of libcwd (for example [`DoutFatal`](https://carlowood.github.io/libcwd/reference-manual/group__group__fatal__output.html) is replaced such that it writes to `std::cerr` and then `exit()s`, as opposed to the specified 'fatal' debug channel and then core dump). Also this header, [debug.h](https://github.com/CarloWood/WayArc/blob/master/debug.h), is provided in the root of the project and in turn builds on including `"cwds/debug.h"` that does most of the work for us.
+
+* All `cwds` code is put in its own namespace. By default this is `debug`, but can, and is, overridden in the case of WayArc by having `set(NamespaceDebug debug_cwds)` in the [CMakeLists.txt](https://github.com/CarloWood/WayArc/blob/master/CMakeLists.txt) in the root of the project. Nevertheless (despite that it is fixed at `debug_cwds`) one is supposed to use the macro `NAMESPACE_DEBUG` instead of `debug_cwds`. This macro is defined in [config.h](https://github.com/CarloWood/cwds/blob/master/config.h.in), or rather in the config.h that will be generated in the `build` directory and it included from [`cwds/debug.h](https://github.com/CarloWood/cwds/blob/master/debug.h#L88).
