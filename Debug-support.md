@@ -69,7 +69,7 @@ Originally this header was intended to work around OS bugs: make sure that probl
 
 ## Adding debug output support to classes
 
-Every class should define support to write itself to an `ostream`. This is done by adding a `print_on` member function, leveraging [utils/has_print_on.h](https://github.com/CarloWood/ai-utils/blob/master/has_print_on.h#L13). See the example code in this header that shows how to do this. The benefit is much cleaner code as a result of using a member function (as opposed to a `friend std::ostream& operator<<(std::ostream&, MyClass const& my_class)` that would have to put `my_class.` in front of every member.
+Every class should define support to write itself to an `ostream`. This is done by adding a `print_on` const member function, leveraging [utils/has_print_on.h](https://github.com/CarloWood/ai-utils/blob/master/has_print_on.h#L13). See the example code in this header that shows how to do this. The benefit is much cleaner code as a result of using a member function (as opposed to a `friend std::ostream& operator<<(std::ostream&, MyClass const& my_class)` that would have to put '`my_class.`' in front of every member).
 
 ## Support for writing third party classes to debug output
 
