@@ -25,7 +25,7 @@ This debugging library comes with a few peculiarities;
     However, this rc file would be used by every project that uses libcwd. One way to get around this is to have a `.libcwdrc` file in the current directory from which the application is started. If such a file exists it is used instead of the one in your home directory.
 
     The downside of that approach is that if you have many projects, then you end up specifying `gdb` and `xterm` in every such rc file. Therefore you might want to use the one above in your home directory and then set a project-specific environment variable `LIBCWD_RCFILE_OVERRIDE_NAME` to point at an rc file that will be read *after* the former, which then can be used to just specify the debug channels that you want to see.
-For example, here is what I use: `cat\ $LIBCWD_RCFILE_OVERRIDE_NAME`
+For example, here is what I use: `cat $LIBCWD_RCFILE_OVERRIDE_NAME`
 
     ```
     # This is an override file; just define the debug channels that we need.
