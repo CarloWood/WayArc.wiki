@@ -9,6 +9,6 @@ int main()
   Debug(debug::init());
 ```
 
-You can read everything related to debug support code [[Debug Support|here]].
+You can read everything related to debug support code [[Debug support|here]].
 
 
