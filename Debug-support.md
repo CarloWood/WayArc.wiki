@@ -67,6 +67,85 @@ Originally this header was intended to work around OS bugs: make sure that probl
 
 * The debugging code, `libcwd`, `cwds` and debug code specific to WayArc needs to be initialized. This is done by calling `Debug(debug::init());` at the very top of `main`. `Debug` is a libcwd macro that evaluates to nothing unless debug code is compiled in (for example by choosing `-DCMAKE_BUILD_TYPE=Debug` during configuration with `cmake`). The namespace `debug` here is specific to WayArc, and thus so it the `init()` function, which is defined in the file [logging.cxx](https://github.com/CarloWood/WayArc/blob/master/src/logging.cxx). This function takes care of initialization of cwds by calling `Debug(NAMESPACE_DEBUG::init());` as well as initializing the debug code of [wlroots](https://github.com/CarloWood/wlroots) by calling `wlr_log_init(WLR_DEBUG, &log_libcwd);`. By passing `&log_libcwd` all debug output written by wlroots is written to the libcwd debug channel `dc::wlroots`.
 
+## Adding debug output support to classes
+
+Every class should define support to write itself to an `ostream`. This is done by adding a `print_on` member function, leveraging [utils/has_print_on.h](https://github.com/CarloWood/ai-utils/blob/master/has_print_on.h#L13). See the example code in this header that shows how to do this. The benefit is much cleaner code as a result of using a member function (as opposed to a `friend std::ostream& operator<<(std::ostream&, MyClass const& my_class)` that would have to put `my_class.` in front of every member.
+
+## Support for writing third party classes to debug output
+
+Many existing classes, including printing STL containers are already supported if one includes `"debug_ostream_operators.h"`.
+
+### `"cwds/debug_ostream_operators.h"`
+
+* Printing `char const*`: print `nullptr` if the pointer is null, otherwise put double quotes around the string.
+    ```cpp
+    char const* ptr = "Hello World";
+    Dout(dc::notice, "This is a string: " << print_string(ptr));
+    ```
+    writes:
+    ```
+    NOTICE  : This is a string: "Hello World"
+    ```
+
+* Printing the `argv` array passed to main.
+    ```cpp
+    int main(int argc, char* argv[])
+    ```
+    using `a.out --option1 arg1 arg2` writes:
+    ```
+    NOTICE  : argv[] = {"/home/carlo/projects/aicxx/WayArc/WayArc-build/src/WayArc", "--option1", "arg1", "arg2", nullptr}
+    ```
+    Of course you can use this for any null terminated array of string-literal pointers.
+
+* Printing `timeval`, `tm` and `chrono::time_point`.
+* Printing `std::u8string_view`.
+* Printing `boost::shared_ptr` and `boost::weak_ptr`.
+* Printing `std::pair`, `std::map`, `std::set`, `std::tuple` and any container **not** having `char` or `char8_t` as `value_type`. For example,
+    ```
+    std::map<int, char const*> m;
+
+    m[2] = "two";
+    m[0] = "zero";
+    m[3] = "three";
+    m[1] = "one";
+
+    Dout(dc::notice, "m = " << m);
+
+    std::set<char const*> s;
+
+    s.insert("two");
+    s.insert("zero");
+    s.insert("three");
+    s.insert("one");
+
+    Dout(dc::notice, "s = " << s);
+    ```
+    writes:
+    ```
+    NOTICE        : m = {map<int, char const*, std::less<int>>:{first:0, second:zero}{first:1, second:one}{first:2, second:two}{first:3, second:three}}
+    NOTICE        : s = {set<char const*, std::less<char const*>, std::allocator<char const*>>:{two}, {zero}, {three}, {one}}
+    ```
+### `"utils/debug_ostream_operators.h"`
+
+* Printing `AIAlert::Error`.
+
+    This is required to write errors thrown by [`AIAlert`](https://github.com/CarloWood/ai-utils/blob/master/AIAlert.h#L131) to an ostream.
+
+### `"wl/debug_ostream_operators.h"`
+
+* Printing types using `wl::print_type`
+
+    This header defines a wrapper around `libcwd::type_info_of`.
+
+    For example,
+    ```cpp
+    Dout(dc::notice, "The type of main is: " << wl::print_type<decltype(&main)>() << ".");
+    ```
+    writes:
+    ```
+    NOTICE        : The type of main is: int (*)(int, char**).
+    ```
+
 ## Adding more debug channels
 
 In order to declare a new debug channel, for example `wayarc`, one must add the following to some header:
