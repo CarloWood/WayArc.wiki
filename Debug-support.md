@@ -1,4 +1,4 @@
-# Debug support
+# Overview of the Debugging Infrastructure
 
 WayArc uses [cwds](https://github.com/CarloWood/cwds), a git submodule providing application-side
 [libcwd](https://github.com/CarloWood/libcwd) support code.
@@ -67,11 +67,11 @@ Originally this header was intended to work around OS bugs: make sure that probl
 
 * The debugging code, `libcwd`, `cwds` and debug code specific to WayArc needs to be initialized. This is done by calling `Debug(debug::init());` at the very top of `main`. `Debug` is a libcwd macro that evaluates to nothing unless debug code is compiled in (for example by choosing `-DCMAKE_BUILD_TYPE=Debug` during configuration with `cmake`). The namespace `debug` here is specific to WayArc, and thus so it the `init()` function, which is defined in the file [logging.cxx](https://github.com/CarloWood/WayArc/blob/master/src/logging.cxx). This function takes care of initialization of cwds by calling `Debug(NAMESPACE_DEBUG::init());` as well as initializing the debug code of [wlroots](https://github.com/CarloWood/wlroots) by calling `wlr_log_init(WLR_DEBUG, &log_libcwd);`. By passing `&log_libcwd` all debug output written by wlroots is written to the libcwd debug channel `dc::wlroots`.
 
-## Adding debug output support to classes
+# Adding debug output support to classes
 
 Every class should define support to write itself to an `ostream`. This is done by adding a `print_on` const member function, leveraging [utils/has_print_on.h](https://github.com/CarloWood/ai-utils/blob/master/has_print_on.h#L13). See the example code in this header that shows how to do this. The benefit is much cleaner code as a result of using a member function (as opposed to a `friend std::ostream& operator<<(std::ostream&, MyClass const& my_class)` that would have to put '`my_class.`' in front of every member).
 
-## Support for writing third party classes to debug output
+# Support for writing third party classes to debug output
 
 Many existing classes, including printing STL containers are already supported if one includes `"debug_ostream_operators.h"`.
 
@@ -146,7 +146,7 @@ Many existing classes, including printing STL containers are already supported i
     NOTICE        : The type of main is: int (*)(int, char**).
     ```
 
-## Adding more debug channels
+# Adding more debug channels
 
 In order to declare a new debug channel, for example `wayarc`, one must add the following to some header:
 
@@ -170,7 +170,7 @@ NAMESPACE_DEBUG_CHANNELS_END
 #endif
 ```
 
-## Writing debug output
+# Writing debug output
 
 Debug output is written using `Dout` as usual.
 For example,
