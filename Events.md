@@ -1,3 +1,5 @@
+# The Wayland Way of Doing Events
+
 wlroots uses events from libwayland-server; [wl_signal](https://wayland.freedesktop.org/docs/html/apc.html#Server-structwl__signal) and [wl_listener](https://wayland.freedesktop.org/docs/html/apc.html#Server-structwl__listener).
 
 wlroots has many objects that have an `events` struct containing a number of `wl_signal` objects. For example (from [wlr/types/wlr_output.h](https://gitlab.freedesktop.org/wlroots/wlroots/-/blob/master/include/wlr/types/wlr_output.h)
@@ -67,3 +69,6 @@ so all we really have is `listener` that supposedly points to a member of `SomeT
 There is no type checking whatsoever, and it would be easy to link the wrong callback function to the wrong signal, or cast the `data` to the wrong type etc.
 
 WayArc therefore defines a C++ API for these events, to address all these issues.
+
+# The WayArc Events API
+
