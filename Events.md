@@ -50,21 +50,22 @@ static void my_callback(struct wl_listener* listener, void* data)
 // We will need a wl_listener object for this callback / signal combination.
 class SomeType {
   ...
-  struct wl_listener my_listener;
+  struct wlr_output* output;
+  struct wl_listener my_listener;   // listens to ONE of the signals of `output`.
   ...
 };
 
 // The listener must be initialized with a function pointer to the free function.
 my_listener.notify = my_callback;
 
-// Assuming `output` points to the `wlr_output` object, add the listener to the `event_commit` signal.
-wl_signal_add(&output->events.event_commit, &my_listener);
+// Assuming `output` points to the `wlr_output` object, add the listener to the `commit` signal.
+wl_signal_add(&output->events.commit, &my_listener);
 ```
 
-This has two serious problems with this:
-1. The free function doesn't enforce the type of the `data`; in fact - it is very hard to discover what that type is, apart from the comment added to the signal. Not all signals have a comment added, and sometimes the comment is [wrong](https://gitlab.freedesktop.org/wlroots/wlroots/-/commit/ba7ac3efe52743fce261543eb34cf5d5dfed1661).
+There are two serious problems with this:
+1. The free function doesn't enforce the type of the `data`; in fact - it is [very hard](https://github.com/CarloWood/WayArc/tree/master/src/wlr/events_generator) to discover what that type is, apart from the comment added to the signal. Not all signals have a comment added, and sometimes the comment is [wrong](https://gitlab.freedesktop.org/wlroots/wlroots/-/commit/ba7ac3efe52743fce261543eb34cf5d5dfed1661).
 3. It is near impossible to find out what object this signal belongs to: we are in a free function,
-so all we really have is `listener` that supposedly points to a member of `SomeType`. Typically `wl_container_of` won't compile because it uses `offsetof()` on `event_client` which is not allowed unless that type is basically a POD, which won't be the case in a real C++ application.
+so all we really have is `listener` that supposedly points to a member of `SomeType`. Typically `wl_container_of` won't compile because it uses [`offsetof()`](https://en.cppreference.com/w/cpp/types/offsetof) on `event_client` which is not allowed unless that type is basically a POD, which won't be the case in a real C++ application.
 
 There is no type checking whatsoever, and it would be easy to link the wrong callback function to the wrong signal, or cast the `data` to the wrong type etc.
 
@@ -72,3 +73,39 @@ WayArc therefore defines a C++ API for these events, to address all these issues
 
 # The WayArc Events API
 
+Instead of using `struct wlr_output* output;` (see above) where `output` points to an object that has an `events` struct with `wl_signal` members, use:
+```
+class SomeType : public wlr::EventClient
+{
+  ...
+  wlr::Output output_;
+  ...
+  // The callback function for the commit signal of output_.
+  void output_commit(wlr::Output::commit::event_type const& event_commit);
+};
+```
+Note how the callback function is a member function of the class that contains the `wlr::Output` events container object, and gets directly the `event_commit` that can be treated as-if it is a `struct wlr_output_event_commit*`. This is type-safe and no longer requires the use of `offsetof()` on `SomeType` to find the class that contains `output_`: that is now simply the `this` pointer.
+
+The name of the callback is irrelevant, but should be the name of the `wlr::` object (`output_` in this case) followed by the signal name, for a consistent naming scheme.
+
+It is still needed to bind this callback to the events container. This should be done in a member function of `SomeType` as well, typically called from the constructor right after initializing the events container:
+```
+  // Constructor.
+  SomeType(struct wlr_output* output) : output_(output)
+  {
+    register_events();
+  }
+
+ private:
+  void register_events()
+  {
+    register_event(output_, &SomeType::output_commit);
+    ...
+  }
+  ...
+```
+Here `register_event` is template member function of `wlr::EventClient` (the base class of `SomeType`).
+It will `static_assert` if the events container (`output_`) doesn't match the callback function.
+Moreover, there isn't even a need to mention the signal name (`commit`) a second time. The signature of the
+callback specifies exactly which signal of which events container this is about and there is not possibility
+left to make mistakes here.
