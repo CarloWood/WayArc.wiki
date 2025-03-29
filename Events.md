@@ -38,7 +38,7 @@ with a free function, that in turn is linked to one those signal objects.
 
 Typically this would work as follows:
 
-```cpp
+```c
 // The callback function. This must be a free function.
 static void my_callback(struct wl_listener* listener, void* data)
 {
@@ -73,8 +73,8 @@ WayArc therefore defines a C++ API for these events, to address all these issues
 
 # The WayArc Events API
 
-Instead of using `struct wlr_output* output;` (see above) where `output` points to an object that has an `events` struct with `wl_signal` members, use:
-```
+Instead of using `struct wlr_output* output;` (see above) where `output` points to an object that has a `struct events` with `wl_signal` members, use:
+```cpp
 class SomeType : public wlr::EventClient
 {
   ...
@@ -88,7 +88,7 @@ Note how the callback function is a member function of the class that contains t
 The name of the callback is irrelevant, but should be the name of the `wlr::` object (`output_` in this case) followed by the signal name, for a consistent naming scheme.
 
 It is still needed to bind this callback to the events container. This should be done in a member function of `SomeType` as well, typically called from the constructor right after initializing the events container:
-```
+```cpp
   // Constructor.
   SomeType(struct wlr_output* output) : output_(output)
   {
@@ -104,8 +104,7 @@ It is still needed to bind this callback to the events container. This should be
   ...
 };
 ```
-Here `register_event` is template member function of `wlr::EventClient` (the base class of `SomeType`).
-It will `static_assert` if the events container (`output_`) doesn't match the callback function.
+Here `register_event` is a template member function of `wlr::EventClient` (the base class of `SomeType`).
+It will `static_assert` if the events container, the first argument of `register_event`, doesn't match the callback function.
 Moreover, there isn't even a need to mention the signal name (`commit`) a second time. The signature of the
-callback specifies exactly which signal of which events container this is about and there is not possibility
-left to make mistakes here.
+callback specifies exactly which signal of which events container this is about and it is no longer possible to make mistakes here.
