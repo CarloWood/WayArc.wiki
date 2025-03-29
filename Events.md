@@ -82,7 +82,6 @@ class SomeType : public wlr::EventClient
   ...
   // The callback function for the commit signal of output_.
   void output_commit(wlr::Output::commit::event_type const& event_commit);
-};
 ```
 Note how the callback function is a member function of the class that contains the `wlr::Output` events container object, and gets directly the `event_commit` that can be treated as-if it is a `struct wlr_output_event_commit*`. This is type-safe and no longer requires the use of `offsetof()` on `SomeType` to find the class that contains `output_`: that is now simply the `this` pointer.
 
@@ -103,6 +102,7 @@ It is still needed to bind this callback to the events container. This should be
     ...
   }
   ...
+};
 ```
 Here `register_event` is template member function of `wlr::EventClient` (the base class of `SomeType`).
 It will `static_assert` if the events container (`output_`) doesn't match the callback function.
